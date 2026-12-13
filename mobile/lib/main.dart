@@ -5,9 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'screens/auth/otp_verify.dart';
 import 'screens/auth/phone_entry.dart';
 import 'screens/calls/active_call.dart';
-import 'screens/history/call_history.dart';
-import 'screens/home/dialer.dart';
-import 'screens/profile/profile.dart';
+import 'screens/home/home_shell.dart';
 import 'screens/wallet/topup_card.dart';
 import 'screens/wallet/topup_mpesa.dart';
 import 'services/api_client.dart';
@@ -35,12 +33,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) =>
             OtpVerifyScreen(phone: state.uri.queryParameters['phone'] ?? ''),
       ),
-      GoRoute(path: '/', builder: (_, __) => const DialerScreen()),
+      GoRoute(path: '/', builder: (_, __) => const HomeShell()),
       GoRoute(path: '/topup/mpesa', builder: (_, __) => const TopUpMpesaScreen()),
       GoRoute(path: '/topup/card', builder: (_, __) => const TopUpCardScreen()),
       GoRoute(path: '/calls/active', builder: (_, __) => const ActiveCallScreen()),
-      GoRoute(path: '/history', builder: (_, __) => const CallHistoryScreen()),
-      GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
     ],
   );
 });

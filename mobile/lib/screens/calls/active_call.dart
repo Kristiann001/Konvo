@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../services/telephony_service.dart';
-import '../home/dialer.dart' show kes;
+import '../../providers.dart';
 
 /// In-call screen. The media path itself lives in the telephony plugin —
 /// this screen tracks elapsed time and shows balance info passed from the

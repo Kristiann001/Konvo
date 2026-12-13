@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../services/auth_service.dart';
+import '../../providers.dart';
 import '../../services/api_client.dart';
-import '../home/dialer.dart' show balanceProvider, kes;
+import '../../services/auth_service.dart';
 
-class ProfileScreen extends ConsumerWidget {
-  const ProfileScreen({super.key});
+/// Tab 4 — profile: account info, top-up shortcuts, logout.
+class ProfileTab extends ConsumerWidget {
+  const ProfileTab({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,12 +36,13 @@ class ProfileScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.receipt_long),
             title: const Text('Transactions'),
-            onTap: () => context.go('/topup/mpesa'), // TODO: dedicated transactions screen
+            subtitle: const Text('View in Wallet tab'),
+            onTap: () {}, // Wallet tab holds transactions
           ),
           ListTile(
-            leading: const Icon(Icons.history),
-            title: const Text('Call history'),
-            onTap: () => context.go('/history'),
+            leading: const Icon(Icons.support_agent),
+            title: const Text('Help & support'),
+            onTap: () {}, // TODO: support channel
           ),
           const Divider(),
           ListTile(

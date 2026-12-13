@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../services/payments_service.dart';
-import '../home/dialer.dart' show balanceProvider;
+import '../../providers.dart';
 
 class TopUpMpesaScreen extends ConsumerStatefulWidget {
   const TopUpMpesaScreen({super.key});
