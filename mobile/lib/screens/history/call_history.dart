@@ -35,7 +35,7 @@ class CallHistoryScreen extends ConsumerWidget {
                     title: Text(c['to_number'] as String? ?? ''),
                     subtitle: Text(
                       '${c['created_at'] ?? ''}'
-                      '${c['duration_seconds'] != null ? ' • ${(c['duration_seconds'] as num / 60).toStringAsFixed(1)} min' : ''}',
+                      '${c['duration_seconds'] != null ? ' • ${((c['duration_seconds'] as num) / 60).toStringAsFixed(1)} min' : ''}',
                     ),
                     trailing: billed != null ? Text(kes(billed)) : null,
                   );
