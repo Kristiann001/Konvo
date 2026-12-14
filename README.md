@@ -33,7 +33,7 @@ Konvo/
 │       ├── payments/      # M-Pesa STK, card checkout, webhooks
 │       ├── rates/         # per-minute rates (prefix matching)
 │       └── telephony/     # provider abstraction, calls, CDR billing
-└── mobile/                # Flutter app (Android/iOS/Web/Linux)
+└── frontend/                # Flutter app (Android/iOS/Web/Linux)
     └── lib/
         ├── main.dart      # router + app entry
         ├── providers.dart # shared Riverpod providers
@@ -98,7 +98,7 @@ celery -A config beat -l info       # scheduled jobs (separate terminal)
 ## Mobile app setup
 
 ```bash
-cd mobile
+cd frontend
 flutter pub get
 flutter run                     # pick a device (chrome/linux/web-server for now)
 ```
@@ -116,7 +116,7 @@ Web preview (what's running now):
 
 ```bash
 cd backend && .venv/bin/python manage.py runserver   # terminal 1
-cd mobile && flutter run -d web-server --web-port=8080 \
+cd frontend && flutter run -d web-server --web-port=8080 \
     --dart-define=API_BASE_URL=http://127.0.0.1:8000/api/v1   # terminal 2
 # open http://127.0.0.1:8080
 ```
@@ -164,7 +164,7 @@ These are the external dependencies. **Start the slow ones first** — approvals
 
 ### 5. Firebase — for push notifications (FCM)
 - Create a Firebase project → add Android/iOS apps → download
-  `google-services.json` / `GoogleService-Info.plist` into `mobile/`
+  `google-services.json` / `GoogleService-Info.plist` into `frontend/`
 - Set `FCM_SERVER_KEY` in backend `.env`.
 
 ### 6. Store accounts (when ready to publish)
@@ -226,7 +226,7 @@ All in `backend/.env` (copy from `.env.example`):
 cd backend && .venv/bin/python manage.py check
 .venv/bin/python manage.py makemigrations && .venv/bin/python manage.py migrate
 
-# mobile
-cd mobile && flutter analyze && flutter pub get
+# frontend
+cd frontend && flutter analyze && flutter pub get
 flutter run -d chrome          # quick UI check
 ```

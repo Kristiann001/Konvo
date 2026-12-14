@@ -17,7 +17,7 @@
 
 ## Components
 
-### Mobile app (`mobile/`)
+### Mobile app (`frontend/`)
 
 - **Screens**: splash, phone entry, OTP verify, home (dialer + balance),
   top-up (M-Pesa / card), call screen (active call UI), history, profile,

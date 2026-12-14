@@ -13,6 +13,6 @@
 
 ## Mobile
 
-- Flutter app in `mobile/`; SDK not installed on this machine yet.
+- Flutter app in `frontend/`; SDK not installed on this machine yet.
 - `flutter pub get && flutter run` after installing Flutter >= 3.3.
-- API base URL in `mobile/lib/config.dart` (default Android emulator loopback).
+- API base URL in `frontend/lib/config.dart` (default Android emulator loopback).

@@ -62,7 +62,7 @@ Konvo/
 │   ├── requirements.txt
 │   ├── config/            # Django project settings
 │   └── apps/              # accounts, wallet, payments, telephony, calls
-└── mobile/                # Flutter app
+└── frontend/                # Flutter app
     ├── pubspec.yaml
     └── lib/
 ```

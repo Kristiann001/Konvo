@@ -1,4 +1,4 @@
-# Konvo mobile app (Flutter)
+# Konvo frontend (Flutter app) (Flutter)
 
 Requires Flutter SDK >= 3.3. Backend API lives in `../backend`.
 
