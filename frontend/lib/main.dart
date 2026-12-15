@@ -9,6 +9,7 @@ import 'screens/home/home_shell.dart';
 import 'screens/wallet/topup_card.dart';
 import 'screens/wallet/topup_mpesa.dart';
 import 'services/api_client.dart';
+import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,6 +35,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             OtpVerifyScreen(phone: state.uri.queryParameters['phone'] ?? ''),
       ),
       GoRoute(path: '/', builder: (_, __) => const HomeShell()),
+      // Pushed (not replaced) so the back button returns to the wallet tab.
       GoRoute(path: '/topup/mpesa', builder: (_, __) => const TopUpMpesaScreen()),
       GoRoute(path: '/topup/card', builder: (_, __) => const TopUpCardScreen()),
       GoRoute(path: '/calls/active', builder: (_, __) => const ActiveCallScreen()),
@@ -50,10 +52,9 @@ class KonvoApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Konvo',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0E7C66)),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
       routerConfig: router,
     );
   }

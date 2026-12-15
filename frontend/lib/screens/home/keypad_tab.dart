@@ -6,6 +6,7 @@ import '../../providers.dart';
 import '../../services/contacts_service.dart';
 import '../../services/telephony_service.dart';
 import '../../services/wallet_service.dart';
+import '../../theme.dart';
 
 enum _KeypadView { keypad, contacts }
 
@@ -23,7 +24,7 @@ class _KeypadTabState extends ConsumerState<KeypadTab> {
   Map<String, dynamic>? _quote;
   bool _quoting = false;
 
-  static const _keys = ['1','2','3','4','5','6','7','8','9','*','0','#'];
+  static const _keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 
   void _press(String k) {
     setState(() => _number += k);
@@ -36,9 +37,9 @@ class _KeypadTabState extends ConsumerState<KeypadTab> {
     _fetchQuote();
   }
 
-  /// Normalize what the user typed into E.164.
+  /// Normalize user input (07..., 254..., +254..., or raw digits) to E.164.
   String? _toE164(String raw) {
-    var digits = raw.replaceAll(RegExp(r'[^\d]'), '');
+    final digits = raw.replaceAll(RegExp(r'[^\d]'), '');
     if (digits.isEmpty) return null;
     if (raw.trim().startsWith('+')) return '+$digits';
     if (digits.startsWith('0') && digits.length == 10) return '+254${digits.substring(1)}';
@@ -55,8 +56,8 @@ class _KeypadTabState extends ConsumerState<KeypadTab> {
     }
     setState(() => _quoting = true);
     try {
-      final q = await WalletService().quote(to);
-      if (mounted) setState(() => _quote = q);
+      final quote = await WalletService().quote(to);
+      if (mounted) setState(() => _quote = quote);
     } catch (_) {
       if (mounted) setState(() => _quote = null);
     } finally {
@@ -67,7 +68,7 @@ class _KeypadTabState extends ConsumerState<KeypadTab> {
   Future<void> _call(String toE164) async {
     try {
       final session = await TelephonyService().initiateCall(toE164);
-      if (mounted) context.go('/calls/active', extra: session);
+      if (mounted) context.push('/calls/active', extra: session);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -77,37 +78,48 @@ class _KeypadTabState extends ConsumerState<KeypadTab> {
     }
   }
 
-  Future<void> _callTyped() async {
-    final to = _toE164(_number);
-    if (to == null) return;
-    await _call(to);
-  }
-
   @override
   Widget build(BuildContext context) {
     final balance = ref.watch(balanceProvider);
+    final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Konvo'),
         actions: [
-          balance.when(
+          balance.maybeWhen(
             data: (b) => Padding(
               padding: const EdgeInsets.only(right: 16),
-              child: Center(child: Text(kes(b), style: const TextStyle(fontWeight: FontWeight.bold))),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    kes(b),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+              ),
             ),
-            loading: () => const Padding(
+            orElse: () => const Padding(
               padding: EdgeInsets.all(12),
               child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
             ),
-            error: (_, __) => const SizedBox.shrink(),
           ),
         ],
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: SegmentedButton<_KeypadView>(
+              showSelectedIcon: false,
               segments: const [
                 ButtonSegment(value: _KeypadView.keypad, icon: Icon(Icons.dialpad), label: Text('Keypad')),
                 ButtonSegment(value: _KeypadView.contacts, icon: Icon(Icons.contacts), label: Text('Contacts')),
@@ -117,53 +129,93 @@ class _KeypadTabState extends ConsumerState<KeypadTab> {
             ),
           ),
           Expanded(
-            child: _view == _KeypadView.keypad ? _buildKeypad() : _ContactsView(onCall: _call),
+            child: _view == _KeypadView.keypad ? _buildKeypad(scheme) : _ContactsView(onCall: _call),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildKeypad() {
+  Widget _buildKeypad(ColorScheme scheme) {
+    final canCall = _toE164(_number) != null;
     return Column(
       children: [
-        Expanded(
-          child: Center(
-            child: Text(
-              _number.isEmpty ? 'Enter a Kenyan number' : _number,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-          ),
-        ),
-        if (_quote != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              '${kes((_quote!['rate_minor_per_min'] as num).toInt())}/min'
-              '${_quoting ? ' …' : ''}',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ),
-        const SizedBox(height: 8),
-        GridView.count(
-          shrinkWrap: true,
-          crossAxisCount: 3,
-          childAspectRatio: 1.6,
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          children: [
-            for (final k in _keys) _Key(label: k, onTap: () => _press(k)),
-            _Key(label: '⌫', onTap: _backspace),
-          ],
-        ),
+        // Number display + rate quote
         Padding(
-          padding: const EdgeInsets.all(24),
-          child: FilledButton.icon(
-            onPressed: _toE164(_number) == null ? null : _callTyped,
-            icon: const Icon(Icons.call),
-            label: const Text('Call'),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(56),
-              backgroundColor: Colors.green.shade700,
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+          child: Column(
+            children: [
+              SizedBox(
+                height: 56,
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _number.isEmpty ? 'Enter a Kenyan number' : _number,
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            color: _number.isEmpty ? scheme.onSurfaceVariant : scheme.onSurface,
+                          ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              if (_quote != null)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.speed, size: 16, color: scheme.primary),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${kes((_quote!['rate_minor_per_min'] as num).toInt())}/min'
+                      '${_quoting ? ' …' : ''}',
+                      style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                )
+              else if (_quoting)
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Dial pad — circular keys
+        Expanded(
+          child: GridView.count(
+            crossAxisCount: 3,
+            childAspectRatio: 1.1,
+            padding: const EdgeInsets.symmetric(horizontal: 40),
+            children: [
+              for (final k in _keys) _DialKey(label: k, onTap: () => _press(k)),
+              _DialKey(
+                label: 'backspace',
+                icon: Icons.backspace_outlined,
+                onTap: _backspace,
+              ),
+            ],
+          ),
+        ),
+
+        // Call button
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: SizedBox(
+            width: double.infinity,
+            height: 60,
+            child: FilledButton.icon(
+              onPressed: canCall ? () => _call(_toE164(_number)!) : null,
+              icon: const Icon(Icons.call),
+              label: const Text('Call', style: TextStyle(fontSize: 18)),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.callGreen,
+                disabledBackgroundColor: scheme.surfaceContainerHighest,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+              ),
             ),
           ),
         ),
@@ -172,20 +224,44 @@ class _KeypadTabState extends ConsumerState<KeypadTab> {
   }
 }
 
-class _Key extends StatelessWidget {
-  const _Key({required this.label, required this.onTap});
-  final String label;
+/// Circular dial-pad key.
+class _DialKey extends StatelessWidget {
+  const _DialKey({this.label, this.icon, required this.onTap});
+  final String? label;
+  final IconData? icon;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return TextButton(
-      onPressed: onTap,
-      child: Text(label, style: Theme.of(context).textTheme.headlineSmall),
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Material(
+        color: scheme.surfaceContainer,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 68,
+            height: 68,
+            child: Center(
+              child: icon != null
+                  ? Icon(icon, size: 26, color: scheme.onSurfaceVariant)
+                  : Text(
+                      label!,
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w500,
+                          ),
+                    ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
 
+/// Contacts sub-view inside the Keypad tab.
 class _ContactsView extends StatefulWidget {
   const _ContactsView({required this.onCall});
   final Future<void> Function(String e164) onCall;
@@ -216,27 +292,47 @@ class _ContactsViewState extends State<_ContactsView> {
         }
         final contacts = snap.data ?? [];
         if (contacts.isEmpty) {
-          return const Center(
+          final scheme = Theme.of(context).colorScheme;
+          return Center(
             child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'No phone contacts found.\nGrant contacts permission to see people you can call.',
-                textAlign: TextAlign.center,
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.contacts_outlined, size: 64, color: scheme.onSurfaceVariant),
+                  const SizedBox(height: 16),
+                  Text(
+                    'No phone contacts found',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Grant contacts permission to see people you can call.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                ],
               ),
             ),
           );
         }
         return ListView.separated(
           itemCount: contacts.length,
-          separatorBuilder: (_, __) => const Divider(height: 1),
+          separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
           itemBuilder: (_, i) {
             final c = contacts[i];
             return ListTile(
-              leading: const CircleAvatar(child: Icon(Icons.person)),
+              leading: CircleAvatar(
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                child: Text(
+                  c.name.isNotEmpty ? c.name[0].toUpperCase() : '?',
+                  style: TextStyle(color: Theme.of(context).colorScheme.onPrimaryContainer),
+                ),
+              ),
               title: Text(c.name),
               subtitle: Text(c.e164),
-              trailing: IconButton(
-                icon: const Icon(Icons.call, color: Colors.green),
+              trailing: IconButton.filledTonal(
+                icon: const Icon(Icons.call, color: AppColors.callGreen, size: 20),
                 onPressed: () => widget.onCall(c.e164),
               ),
             );

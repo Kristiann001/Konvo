@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../services/telephony_service.dart';
 import '../../providers.dart';
+import '../../services/telephony_service.dart';
+import '../../theme.dart';
 
-/// In-call screen. The media path itself lives in the telephony plugin —
-/// this screen tracks elapsed time and shows balance info passed from the
-/// dialer. Wire mute/speaker/hold once the provider plugin is chosen.
+/// In-call screen — timer, rate, end call.
+///
+/// The audio path lives in the telephony plugin (TBD once the minutes
+/// provider is chosen). This screen tracks elapsed time; billing is
+/// finalized server-side from the provider CDR.
 class ActiveCallScreen extends StatefulWidget {
   const ActiveCallScreen({super.key});
 
@@ -38,69 +41,120 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
 
   String get _to => (_session?['to_number'] as String?) ?? '';
 
+  String get _timerLabel {
+    final m = _elapsed.inMinutes.toString().padLeft(2, '0');
+    final s = (_elapsed.inSeconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
   Future<void> _hangUp() async {
     final id = _session?['id'] as String?;
     if (id != null) {
       try {
         await TelephonyService().endCall(id);
-      } catch (_) {/* provider CDR is authoritative anyway */}
+      } catch (_) {
+        // Provider CDR is authoritative for billing anyway.
+      }
     }
     if (mounted) context.go('/');
   }
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final rate = (_session?['rate_snapshot_minor'] as num?)?.toInt() ?? 0;
+
     return Scaffold(
       body: SafeArea(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const SizedBox(height: 48),
-            Column(
-              children: [
-                Text(_to, style: Theme.of(context).textTheme.headlineMedium),
-                const SizedBox(height: 8),
-                Text(
-                  '${_elapsed.inMinutes.toString().padLeft(2, '0')}:${(_elapsed.inSeconds % 60).toString().padLeft(2, '0')}',
-                  style: Theme.of(context).textTheme.displaySmall,
-                ),
-                const SizedBox(height: 8),
-                Text('${kes(rate)}/min', style: Theme.of(context).textTheme.bodyMedium),
-              ],
-            ),
-            Column(
-              children: [
-                // TODO: mute / speaker / hold buttons once telephony plugin chosen
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    IconButton.filledTonal(
-                      icon: const Icon(Icons.mic_off),
-                      onPressed: () {},
-                    ),
-                    IconButton.filledTonal(
-                      icon: const Icon(Icons.volume_up),
-                      onPressed: () {},
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 48),
-                FilledButton.icon(
-                  onPressed: _hangUp,
-                  icon: const Icon(Icons.call_end),
-                  label: const Text('End call'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.red.shade700,
-                    minimumSize: const Size(180, 56),
+            const Spacer(),
+            // Caller info + timer
+            const Icon(Icons.call, size: 56, color: AppColors.callGreen),
+            const SizedBox(height: 24),
+            Text(_to, style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 12),
+            Text(
+              _timerLabel,
+              style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w300,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
-                ),
-                const SizedBox(height: 48),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainer,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '${kes(rate)}/min',
+                style: TextStyle(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600),
+              ),
+            ),
+            const Spacer(),
+
+            // Call controls — wire to telephony plugin once provider chosen
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _CallButton(icon: Icons.mic_off_outlined, label: 'Mute', onTap: () {}),
+                _CallButton(icon: Icons.volume_up_outlined, label: 'Speaker', onTap: () {}),
+                _CallButton(icon: Icons.dialpad, label: 'Keypad', onTap: () {}),
               ],
             ),
+            const SizedBox(height: 48),
+
+            // End call
+            SizedBox(
+              width: 72,
+              height: 72,
+              child: Material(
+                color: AppColors.callRed,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: _hangUp,
+                  child: const Icon(Icons.call_end, color: Colors.white, size: 32),
+                ),
+              ),
+            ),
+            const SizedBox(height: 48),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _CallButton extends StatelessWidget {
+  const _CallButton({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Material(
+          color: scheme.surfaceContainer,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(
+              width: 60,
+              height: 60,
+              child: Icon(icon, size: 26, color: scheme.onSurfaceVariant),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(label, style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
+      ],
     );
   }
 }
